@@ -20,11 +20,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check encoders and run reviewed entries
+      - name: Check self-tests and validate TA publication
         run: |
           gcc -std=c11 -O2 selftest.c -o selftest
           ./selftest
-          docker pull gcc:14
           node judge.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
