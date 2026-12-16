@@ -1,91 +1,168 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>信道编码 · 速度排行榜</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#14223c;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
-main,header>div{max-width:1020px;margin:auto;padding:0 24px}header{background:#12223e;color:#fff;border-bottom:4px solid #638aff}
-header>div{padding-block:26px 33px;position:relative}a{color:#244cac;text-decoration:none}header a{color:#fff;float:right}
-.kicker{font:600 13px monospace;letter-spacing:2px;color:#adc5ff}
-h1{font-size:clamp(26px,4vw,39px);margin:20px 0 5px;letter-spacing:1px}
-p{margin:5px 0}header p{color:#d2dff8}nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-nav{margin:25px 0 16px}button,select{font:inherit;cursor:pointer;border:1px solid #d3dbea;background:white;color:#273b60;border-radius:7px;padding:7px 14px}
-button[aria-pressed=true]{background:#224dcc;color:#fff;border-color:#224dcc}
-.row{justify-content:space-between}h2{margin:0;font-size:19px}.muted,footer{color:#5b6c84;font-size:13px}
-section{border:1px solid #dce2ec;border-radius:12px;background:white;overflow:hidden}section>.row{padding:20px}
-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
-td,th{padding:14px 20px;border-bottom:1px solid #e9edf4}th{font-weight:500;background:#edf1f8;color:#4d5e79;font-size:13px}
-td:nth-child(n+4),th:nth-child(n+4){text-align:right}td:nth-child(4){color:#214abe;font-weight:bold}
-.scroll{overflow-x:auto}#empty{padding:52px 10px;text-align:center;color:#5b6c84}
-footer{padding:17px 0 30px}details{margin-top:16px;padding:16px 20px;background:#fff;border:1px solid #dce2ec;border-radius:10px}
-summary{cursor:pointer;font-weight:600}details p{margin-top:10px}#demo{font-size:13px;padding:5px 10px}
-#notice{background:#fff0ce;color:#714400;padding:10px 16px}#status{overflow-wrap:anywhere}
-@media(max-width:580px){main,header>div{padding-inline:14px}nav{display:grid;grid-template-columns:1fr 1fr}td,th{padding:11px}section>.row{padding:14px}header a{font-size:13px}}
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>信道编码 · 班级速度排行榜</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#152741;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+main,header>div{max-width:1020px;margin:auto;padding:0 24px}header{background:#112440;color:white;border-bottom:4px solid #7599ec}
+header>div{padding-block:24px 30px}header a{float:right;color:white}a{color:#214ba5}
+small{font:600 13px monospace;color:#b3cbff;letter-spacing:2px}
+h1{font-size:clamp(25px,4vw,36px);margin:14px 0 0}h2{margin:0 0 8px;font-size:20px}p{margin:6px 0 14px}
+nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav{margin:0 0 14px}button,select,input,textarea,.btn{font:inherit;border:1px solid #c8d2e0;background:white;color:#253953;border-radius:7px;padding:8px 14px}
+button,.btn{cursor:pointer;display:inline-block;text-decoration:none}button:hover,.btn:hover{border-color:#315bb1}
+button[aria-pressed=true],.primary{background:#214ec0;border-color:#214ec0;color:white}button:disabled{opacity:.6;cursor:wait}
+.row{justify-content:space-between}.muted{color:#556a84;font-size:14px}
+section{border:1px solid #d5ddea;background:white;border-radius:12px;padding:23px;margin-bottom:16px;box-shadow:0 4px 16px #19375c06}
+main{padding-block:26px}input[type=password],textarea{width:100%;margin:8px 0 14px;font-family:Consolas,monospace;font-size:17px}
+textarea{white-space:pre;overflow:auto;font-size:15px;tab-size:12;line-height:1.8}input[type=file]{width:100%;padding:8px;margin:6px 0}
+#gate{max-width:490px;margin:4vh auto;padding:30px}#gate button{width:100%}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:12px 15px;border-bottom:1px solid #e9edf4}th{font-weight:500;background:#edf1f8;color:#4d5e79;font-size:13px}
+td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}td:nth-last-child(2){color:#214abe;font-weight:bold}
+.scroll{overflow-x:auto;margin:16px 0}#empty{padding:44px 8px;text-align:center;color:#5b6c84}
+summary{cursor:pointer}details{margin:15px 0}.warn{color:#9b351e;overflow-wrap:anywhere}
+@media(max-width:580px){main,header>div{padding-inline:12px}nav{display:grid;grid-template-columns:1fr 1fr}td,th{padding:10px}section,#gate{padding:16px}header a{font-size:13px}small{font-size:11px}}
 </style></head>
-<body>
-<header><div><a id="source" hidden>查看仓库 ↗</a><span class="kicker">CHANNEL CODING / LAB</span>
-<h1>信道编码速度排行榜</h1><p>同题、同机、同批样本。通过正确性检查后，按每个码字的耗时从低到高排名。</p></div></header>
+<body><header><div><a href="https://github.com/guo-infotheory-coding/channel-coding-bench" target="_blank" rel="noopener noreferrer">开源测试代码 ↗</a>
+<small>CHANNEL CODING / LAB</small><h1>信道编码班级排行榜</h1></div></header>
 <main>
-<nav aria-label="选择题目"></nav>
-<section>
-<div id="notice" hidden>演示模式 · 下列数值为示例，不计入正式排名。</div>
-<div class="row"><div><h2 id="topic"></h2><div class="muted" id="meta"></div></div>
-<select aria-label="排名依据" id="mode"><option value="encode">编码速度</option><option value="decode">译码速度</option></select></div>
-<div class="scroll"><table><thead><tr><th>名次</th><th>参赛代号</th><th>语言</th><th id="primary"></th><th id="other"></th><th>正确性</th></tr></thead><tbody></tbody></table></div>
-<div id="empty">等待首份通过审核的提交</div>
+<section id="gate">
+<h2>输入课程访问码</h2>
+<p class="muted">访问码见课程 PDF 第 2 页。请勿转发访问码或带有同学信息的截图。</p>
+<form id="enter" autocomplete="off">
+<label for="code">课程访问码</label>
+<input id="code" type="password" placeholder="可直接粘贴，忽略空格和连字符" required maxlength="100" autocomplete="off" spellcheck="false">
+<button class="primary" id="unlock">查看班级排名</button>
+</form><p id="err" role="alert" class="warn"></p>
+<div class="muted">仅限本班使用。离开页面或连续 10 分钟无操作后自动锁定。使用共用设备时，请主动锁定。</div>
 </section>
-<footer><div class="row"><span id="status" role="status"></span><button id="demo">查看示例</button></div>
-<details open><summary>如何提交与更新排名</summary>
-<p>使用 C 或 C++ 实现所选题目的两个函数，包含 codec.h。请先按课程要求提交材料。仅在愿意公开源码时，使用代号提交至 <strong id="folder"></strong>，不要写入姓名、学号或邮箱。<a id="submit" hidden>在 GitHub 上传 ↗</a></p>
-<p>教师审核并合并到 main 后，系统重新评测并发布。网页每分钟检查更新。每题测试 32 组数据，预热后取 5 轮平均耗时的中位数，单位为纳秒/码字。相同耗时并列，未通过的提交不计名次。</p>
-<p id="seed"></p></details></footer>
-</main>
+<div id="inside" hidden>
+<div class="row" style="margin-bottom:16px"><span class="muted" id="status" role="status"></span><button id="lock">锁定榜单</button></div>
+<nav aria-label="选择题目"></nav>
+<section><div class="row"><div><h2 id="topic"></h2><div id="meta" class="muted"></div></div>
+<select id="mode" aria-label="排名依据"><option value="encode">编码速度</option><option value="decode">译码速度</option></select></div>
+<div class="scroll"><table><thead><tr><th>名次</th><th>姓名</th><th>学号</th><th>语言</th><th id="first"></th><th id="last"></th></tr></thead><tbody></tbody></table></div>
+<div id="empty">本题暂无通过评测的登记记录</div>
+<p class="muted">计时单位为纳秒/码字，耗时越短排名越高。相同耗时并列。榜单每分钟检查一次更新。</p>
+</section>
+<section><h2>如何参加排名</h2>
+<p>请按课程 PDF 通过邮件提交材料。由教师登记姓名、学号和代码代号。只有登记且编码和译码都通过测试的记录才会入榜。</p>
+<p>自愿公开代码的同学请使用教师登记的代号。请勿在公开仓库上传姓名、学号、报告或课程 PDF。</p>
+<a id="upload" target="_blank" rel="noopener noreferrer">在 GitHub 上传代号文件 ↗</a> <span id="folder" class="muted"></span>
+</section></div></main>
 <script>
-const $=s=>document.querySelector(s);
+const enc=new TextEncoder(),dec=new TextDecoder(),subtle=globalThis.crypto?.subtle;
+const bytes=b=>Uint8Array.from(atob(b),x=>x.charCodeAt(0));
+function b64(buf){
+ const a=new Uint8Array(buf);let s='';
+ for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));
+ return btoa(s);
+}
+function codeText(s){return s.toUpperCase().replace(/[\s-]/g,'')}
 const topics={rm:'RM(3, 7)',ebch:'扩展 BCH',rs_erasure:'RS 擦除',rs_error:'RS 纠错'};
-let topic='rm',demo=false,live={rows:[]},error='';
-const offline=location.protocol==='file:';
+const aad=s=>enc.encode('channel-coding/v1/'+s);
+async function keyFor(code,salt){
+ if(!subtle)throw Error('请使用新版 Edge 或 Chrome 打开');
+ const key=await subtle.importKey('raw',enc.encode(codeText(code)),'PBKDF2',false,['deriveKey']);
+ return subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function openCourse(code,c){
+ if(c.v!==1)throw Error('版本不匹配');
+ const key=await keyFor(code,bytes(c.salt));
+ const clear=await subtle.decrypt({name:'AES-GCM',iv:bytes(c.iv),additionalData:aad(c.pub)},key,bytes(c.data));
+ return JSON.parse(dec.decode(clear));
+}
+async function readRun(course,packet){
+ if(course.local!==null)return course.local;
+ if(packet.v!==1)throw Error('请等待加密评测发布');
+ const key=await subtle.importKey('pkcs8',bytes(course.privateKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+ const raw=await subtle.decrypt({name:'RSA-OAEP'},key,bytes(packet.wrapped));
+ const aes=await subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const clear=await subtle.decrypt({name:'AES-GCM',iv:bytes(packet.iv),additionalData:aad('run')},aes,bytes(packet.data));
+ return JSON.parse(dec.decode(clear));
+}
+function selectRows(roster,run){
+ const valid=x=>Number.isFinite(x)&&x>0&&x<1e10;
+ if(!Array.isArray(run.rows))throw Error('数据格式错误');
+ const rows=[];
+ for(const member of roster){
+  const r=run.rows.find(row=>row.topic===member.topic && row.id===member.id);
+  if(!r||r.status!=='通过'||!valid(r.encode)||!valid(r.decode))continue;
+  rows.push({...member,encode:r.encode,decode:r.decode,lang:r.lang});
+ }
+ return rows;
+}
+function ranked(rows,topic,metric){
+ let rank=0;
+ return rows.filter(r=>r.topic===topic).sort((a,b)=>a[metric]-b[metric]||a.id.localeCompare(b.id))
+ .map((r,i,all)=>({...r,rank:!i||r[metric]!==all[i-1][metric]?(rank=i+1):rank}));
+}
+
+const $=s=>document.querySelector(s);
+let topic='rm',rows=[],session=null,lastUse=0,version=0,busy=false;
+function render(){
+ const metric=$('#mode').value,other=metric==='encode'?'decode':'encode';
+ const list=ranked(rows,topic,metric);
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(topic===b.dataset.id)));
+ $('#topic').textContent=topics[topic]+' · '+(topic.startsWith('rs')?'(1024, 896)':'(128, 64)');
+ $('#meta').textContent='本题共 '+list.length+' 人入榜';
+ $('#first').textContent=(metric==='encode'?'编码':'译码')+' ↓ (ns)';
+ $('#last').textContent=(metric==='encode'?'译码':'编码')+' (ns)';
+ $('#empty').hidden=list.length!==0;
+ $('tbody').replaceChildren();
+ for(const r of list){
+  const tr=document.createElement('tr');
+  for(const v of [r.rank,r.name,r.no,r.lang,r[metric].toFixed(2),r[other].toFixed(2)]){
+   const td=document.createElement('td');td.textContent=v;tr.append(td)
+  }$('tbody').append(tr);
+ }
+ $('#folder').textContent='submissions/'+topic+'/';
+ $('#upload').href='https://github.com/guo-infotheory-coding/channel-coding-bench/upload/main/submissions/'+topic;
+}
 for(const [id,name] of Object.entries(topics)){
  const b=document.createElement('button');b.textContent=name;b.dataset.id=id;
- b.onclick=()=>{topic=id;render()};$('nav').append(b);
+ b.onclick=()=>{topic=id;render()};$('nav').append(b)
 }
-function render(){
- for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(topic===b.dataset.id));
- const metric=$('#mode').value,second=metric==='encode'?'decode':'encode';
- const sample=[['Demo-A','C',720,2460],['Demo-B','C++',640,2790],['Demo-C','C',810,3010]];
- const rows=demo?sample.map(([id,lang,encode,decode])=>({id,lang,encode,decode,status:'通过'})):live.rows.filter(x=>x.topic===topic);
- const passed=rows.filter(x=>x.status==='通过').sort((a,b)=>a[metric]-b[metric]||a.id.localeCompare(b.id));
- const all=passed.concat(rows.filter(x=>x.status!=='通过'));
- $('#topic').textContent=topics[topic]+'  ·  '+(topic.startsWith('rs')?'(1024, 896)':'(128, 64)');
- $('#meta').textContent='共 '+rows.length+' 份提交，'+passed.length+' 份通过';
- $('#primary').textContent=(metric==='encode'?'编码':'译码')+' ↓ (ns)';
- $('#other').textContent=(second==='encode'?'编码':'译码')+' (ns)';
- $('#notice').hidden=!demo;$('#demo').textContent=demo?'退出示例':'查看示例';
- $('#empty').hidden=!!rows.length; $('tbody').replaceChildren();
- let rank=0;
- all.forEach((r,i)=>{
-  if(!i||r[metric]!==all[i-1][metric])rank=i+1;
-  const tr=document.createElement('tr');
-  for(const v of [i<passed.length?rank:'—',r.id,r.lang,r[metric]?.toFixed(2)??'—',r[second]?.toFixed(2)??'—',r.status]){
-   const td=document.createElement('td');td.textContent=String(v);tr.append(td);
-  }
-  $('tbody').append(tr);
- });
- $('#folder').textContent='submissions/'+topic+'/';
- $('#status').textContent=demo?'示例数据 · 仅供预览':error||(offline?'离线预览 · 尚未连接线上评测':live.updated?'最近评测 '+new Date(live.updated).toLocaleString('zh-CN'):'暂无评测记录');
- $('#seed').textContent=live.seed&&!demo?'本批随机种子 '+live.seed:'';
- if(live.repo&&/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(live.repo)){
-  $('#source').href='https://github.com/'+live.repo;$('#source').hidden=false;
-  $('#submit').href=$('#source').href+'/upload/main/submissions/'+topic;$('#submit').hidden=false;
- }
+async function read(file){
+ const res=await fetch('./'+file,{cache:'no-store',credentials:'omit'});
+ if(!res.ok)throw Error('文件加载失败');
+ return res.json();
 }
-async function load(){
+function lock(msg=''){
+ version++;session=null;rows=[];busy=false;$('#inside').hidden=true;
+ $('tbody').replaceChildren();$('#meta').textContent='';$('#status').textContent='';
+ $('#gate').hidden=false;$('#unlock').disabled=false;$('#code').value='';$('#err').textContent=msg;
+}
+async function refresh(code){
+ if(busy)return;
+ busy=true;
+ const seq=version;let reason='无法读取加密名单，请检查网络后重试。';
  try{
-  const r=await fetch('./results.json',{cache:'no-store'});if(!r.ok)throw Error();
-  const data=await r.json();if(!Array.isArray(data.rows))throw Error();live=data;error='';
- }catch{error='更新失败，保留现有数据，稍后自动重试'}
- render();
+  const c=await read('course.json');
+  reason='访问码不正确或名单已更换，请核对最新课程 PDF。';
+  const current=await openCourse(code,c);
+  reason='本批评测尚未就绪，请稍后重试。';
+  const run=await readRun(current,current.local===null?await read('results.json'):null);
+  const next=selectRows(current.roster,run);
+  if(seq!==version)return;
+  rows=next;session=code;
+  $('#status').textContent='最近评测 '+new Date(run.updated).toLocaleString('zh-CN')+' · 仅限班内查看';
+  render();$('#inside').hidden=false;$('#gate').hidden=true;
+ }catch{if(seq===version)lock(reason)}
+ finally{if(seq===version){busy=false;$('#unlock').disabled=false}}
 }
-$('#mode').onchange=render;$('#demo').onclick=()=>{demo=!demo;render()};
-render();if(!offline){load();setInterval(load,60000)}
+$('#enter').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ if(!subtle){$('#err').textContent='请使用新版浏览器，通过课程 HTTPS 网址打开。';return}
+ const code=codeText($('#code').value);$('#code').value='';
+ $('#err').textContent='正在验证…';$('#unlock').disabled=true;lastUse=Date.now();
+ await refresh(code)
+};
+$('#mode').onchange=render;$('#lock').onclick=()=>lock();
+for(const evt of ['pointerdown','keydown','scroll'])addEventListener(evt,()=>{if(session)lastUse=Date.now()},{passive:true});
+addEventListener('pagehide',()=>lock());
+setInterval(()=>{if(session&&Date.now()-lastUse>=600000)lock('已自动锁定。')},5000);
+setInterval(()=>{if(session&&!busy)refresh(session)},60000);
+document.addEventListener('visibilitychange',()=>{if(session&&Date.now()-lastUse>=600000)lock('已自动锁定。')});
 </script></body></html>
