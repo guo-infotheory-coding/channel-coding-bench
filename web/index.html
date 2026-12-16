@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信道编码 · 速度排行榜</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#14223c;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main,header>div{max-width:1020px;margin:auto;padding:0 24px}header{background:#12223e;color:#fff;border-bottom:4px solid #638aff}
+header>div{padding-block:26px 33px;position:relative}a{color:#244cac;text-decoration:none}header a{color:#fff;float:right}
+.kicker{font:600 13px monospace;letter-spacing:2px;color:#adc5ff}
+h1{font-size:clamp(26px,4vw,39px);margin:20px 0 5px;letter-spacing:1px}
+p{margin:5px 0}header p{color:#d2dff8}nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{margin:25px 0 16px}button,select{font:inherit;cursor:pointer;border:1px solid #d3dbea;background:white;color:#273b60;border-radius:7px;padding:7px 14px}
+button[aria-pressed=true]{background:#224dcc;color:#fff;border-color:#224dcc}
+.row{justify-content:space-between}h2{margin:0;font-size:19px}.muted,footer{color:#5b6c84;font-size:13px}
+section{border:1px solid #dce2ec;border-radius:12px;background:white;overflow:hidden}section>.row{padding:20px}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:14px 20px;border-bottom:1px solid #e9edf4}th{font-weight:500;background:#edf1f8;color:#4d5e79;font-size:13px}
+td:nth-child(n+4),th:nth-child(n+4){text-align:right}td:nth-child(4){color:#214abe;font-weight:bold}
+.scroll{overflow-x:auto}#empty{padding:52px 10px;text-align:center;color:#5b6c84}
+footer{padding:17px 0 30px}details{margin-top:16px;padding:16px 20px;background:#fff;border:1px solid #dce2ec;border-radius:10px}
+summary{cursor:pointer;font-weight:600}details p{margin-top:10px}#demo{font-size:13px;padding:5px 10px}
+#notice{background:#fff0ce;color:#714400;padding:10px 16px}#status{overflow-wrap:anywhere}
+@media(max-width:580px){main,header>div{padding-inline:14px}nav{display:grid;grid-template-columns:1fr 1fr}td,th{padding:11px}section>.row{padding:14px}header a{font-size:13px}}
+</style></head>
+<body>
+<header><div><a id="source" hidden>查看仓库 ↗</a><span class="kicker">CHANNEL CODING / LAB</span>
+<h1>信道编码速度排行榜</h1><p>同题、同机、同批样本。通过正确性检查后，按每个码字的耗时从低到高排名。</p></div></header>
+<main>
+<nav aria-label="选择题目"></nav>
+<section>
+<div id="notice" hidden>演示模式 · 下列数值为示例，不计入正式排名。</div>
+<div class="row"><div><h2 id="topic"></h2><div class="muted" id="meta"></div></div>
+<select aria-label="排名依据" id="mode"><option value="encode">编码速度</option><option value="decode">译码速度</option></select></div>
+<div class="scroll"><table><thead><tr><th>名次</th><th>参赛代号</th><th>语言</th><th id="primary"></th><th id="other"></th><th>正确性</th></tr></thead><tbody></tbody></table></div>
+<div id="empty">等待首份通过审核的提交</div>
+</section>
+<footer><div class="row"><span id="status" role="status"></span><button id="demo">查看示例</button></div>
+<details open><summary>如何提交与更新排名</summary>
+<p>使用 C 或 C++ 实现所选题目的两个函数，包含 codec.h。请先按课程要求提交材料。仅在愿意公开源码时，使用代号提交至 <strong id="folder"></strong>，不要写入姓名、学号或邮箱。<a id="submit" hidden>在 GitHub 上传 ↗</a></p>
+<p>教师审核并合并到 main 后，系统重新评测并发布。网页每分钟检查更新。每题测试 32 组数据，预热后取 5 轮平均耗时的中位数，单位为纳秒/码字。相同耗时并列，未通过的提交不计名次。</p>
+<p id="seed"></p></details></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const topics={rm:'RM(3, 7)',ebch:'扩展 BCH',rs_erasure:'RS 擦除',rs_error:'RS 纠错'};
+let topic='rm',demo=false,live={rows:[]},error='';
+const offline=location.protocol==='file:';
+for(const [id,name] of Object.entries(topics)){
+ const b=document.createElement('button');b.textContent=name;b.dataset.id=id;
+ b.onclick=()=>{topic=id;render()};$('nav').append(b);
+}
+function render(){
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(topic===b.dataset.id));
+ const metric=$('#mode').value,second=metric==='encode'?'decode':'encode';
+ const sample=[['Demo-A','C',720,2460],['Demo-B','C++',640,2790],['Demo-C','C',810,3010]];
+ const rows=demo?sample.map(([id,lang,encode,decode])=>({id,lang,encode,decode,status:'通过'})):live.rows.filter(x=>x.topic===topic);
+ const passed=rows.filter(x=>x.status==='通过').sort((a,b)=>a[metric]-b[metric]||a.id.localeCompare(b.id));
+ const all=passed.concat(rows.filter(x=>x.status!=='通过'));
+ $('#topic').textContent=topics[topic]+'  ·  '+(topic.startsWith('rs')?'(1024, 896)':'(128, 64)');
+ $('#meta').textContent='共 '+rows.length+' 份提交，'+passed.length+' 份通过';
+ $('#primary').textContent=(metric==='encode'?'编码':'译码')+' ↓ (ns)';
+ $('#other').textContent=(second==='encode'?'编码':'译码')+' (ns)';
+ $('#notice').hidden=!demo;$('#demo').textContent=demo?'退出示例':'查看示例';
+ $('#empty').hidden=!!rows.length; $('tbody').replaceChildren();
+ let rank=0;
+ all.forEach((r,i)=>{
+  if(!i||r[metric]!==all[i-1][metric])rank=i+1;
+  const tr=document.createElement('tr');
+  for(const v of [i<passed.length?rank:'—',r.id,r.lang,r[metric]?.toFixed(2)??'—',r[second]?.toFixed(2)??'—',r.status]){
+   const td=document.createElement('td');td.textContent=String(v);tr.append(td);
+  }
+  $('tbody').append(tr);
+ });
+ $('#folder').textContent='submissions/'+topic+'/';
+ $('#status').textContent=demo?'示例数据 · 仅供预览':error||(offline?'离线预览 · 尚未连接线上评测':live.updated?'最近评测 '+new Date(live.updated).toLocaleString('zh-CN'):'暂无评测记录');
+ $('#seed').textContent=live.seed&&!demo?'本批随机种子 '+live.seed:'';
+ if(live.repo&&/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(live.repo)){
+  $('#source').href='https://github.com/'+live.repo;$('#source').hidden=false;
+  $('#submit').href=$('#source').href+'/upload/main/submissions/'+topic;$('#submit').hidden=false;
+ }
+}
+async function load(){
+ try{
+  const r=await fetch('./results.json',{cache:'no-store'});if(!r.ok)throw Error();
+  const data=await r.json();if(!Array.isArray(data.rows))throw Error();live=data;error='';
+ }catch{error='更新失败，保留现有数据，稍后自动重试'}
+ render();
+}
+$('#mode').onchange=render;$('#demo').onclick=()=>{demo=!demo;render()};
+render();if(!offline){load();setInterval(load,60000)}
+</script></body></html>
