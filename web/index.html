@@ -24,12 +24,12 @@ td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}td:nth-last-chi
 summary{cursor:pointer}details{margin:15px 0}.warn{color:#9b351e;overflow-wrap:anywhere}
 @media(max-width:580px){main,header>div{padding-inline:12px}nav{display:grid;grid-template-columns:1fr 1fr}td,th{padding:10px}section,#gate{padding:16px}header a{font-size:13px}small{font-size:11px}}
 </style></head>
-<body><header><div><a href="https://github.com/guo-infotheory-coding/channel-coding-bench" target="_blank" rel="noopener noreferrer">开源测试代码 ↗</a>
+<body><header><div><a href="https://github.com/guo-infotheory-coding/channel-coding-bench" target="_blank" rel="noopener noreferrer">下载自测代码 ↗</a>
 <small>CHANNEL CODING / LAB</small><h1>信道编码班级排行榜</h1></div></header>
 <main>
 <section id="gate">
 <h2>输入课程访问码</h2>
-<p class="muted">访问码见课程 PDF 第 2 页。请勿转发访问码或带有同学信息的截图。</p>
+<p class="muted">仅供本班查榜，作业请通过邮件提交。访问码见课程 PDF 第 2 页。请勿转发访问码或带有同学信息的截图。</p>
 <form id="enter" autocomplete="off">
 <label for="code">课程访问码</label>
 <input id="code" type="password" placeholder="可直接粘贴，忽略空格和连字符" required maxlength="100" autocomplete="off" spellcheck="false">
@@ -46,10 +46,10 @@ summary{cursor:pointer}details{margin:15px 0}.warn{color:#9b351e;overflow-wrap:a
 <div id="empty">本题暂无通过评测的登记记录</div>
 <p class="muted">计时单位为纳秒/码字，耗时越短排名越高。相同耗时并列。榜单每分钟检查一次更新。</p>
 </section>
-<section><h2>如何参加排名</h2>
-<p>请按课程 PDF 通过邮件提交材料。由教师登记姓名、学号和代码代号。只有登记且编码和译码都通过测试的记录才会入榜。</p>
-<p>自愿公开代码的同学请使用教师登记的代号。请勿在公开仓库上传姓名、学号、报告或课程 PDF。</p>
-<a id="upload" target="_blank" rel="noopener noreferrer">在 GitHub 上传代号文件 ↗</a> <span id="folder" class="muted"></span>
+<section><h2>作业只通过邮件提交</h2>
+<p>将调研报告、编码器和译码器源文件打包成“姓名 学号.zip”，发送至课程 PDF 第 1 页指定的邮箱。无需注册 GitHub。</p>
+<p>本课程不设公开排名。禁止将作业源文件上传至 GitHub、榜单或其他公开平台。测试代码仅供下载自测。</p>
+<p>助教负责收件、审核材料、登记姓名和学号、统一评测并发布班级排名。仅通过编码和译码测试的本班学生进入班级榜单。如有提交、评测或排名问题，请私下联系助教。</p>
 </section></div></main>
 <script>
 const enc=new TextEncoder(),dec=new TextDecoder(),subtle=globalThis.crypto?.subtle;
@@ -71,15 +71,6 @@ async function openCourse(code,c){
  if(c.v!==1)throw Error('版本不匹配');
  const key=await keyFor(code,bytes(c.salt));
  const clear=await subtle.decrypt({name:'AES-GCM',iv:bytes(c.iv),additionalData:aad(c.pub)},key,bytes(c.data));
- return JSON.parse(dec.decode(clear));
-}
-async function readRun(course,packet){
- if(course.local!==null)return course.local;
- if(packet.v!==1)throw Error('请等待加密评测发布');
- const key=await subtle.importKey('pkcs8',bytes(course.privateKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
- const raw=await subtle.decrypt({name:'RSA-OAEP'},key,bytes(packet.wrapped));
- const aes=await subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
- const clear=await subtle.decrypt({name:'AES-GCM',iv:bytes(packet.iv),additionalData:aad('run')},aes,bytes(packet.data));
  return JSON.parse(dec.decode(clear));
 }
 function selectRows(roster,run){
@@ -117,8 +108,7 @@ function render(){
    const td=document.createElement('td');td.textContent=v;tr.append(td)
   }$('tbody').append(tr);
  }
- $('#folder').textContent='submissions/'+topic+'/';
- $('#upload').href='https://github.com/guo-infotheory-coding/channel-coding-bench/upload/main/submissions/'+topic;
+
 }
 for(const [id,name] of Object.entries(topics)){
  const b=document.createElement('button');b.textContent=name;b.dataset.id=id;
@@ -143,11 +133,11 @@ async function refresh(code){
   reason='访问码不正确或名单已更换，请核对最新课程 PDF。';
   const current=await openCourse(code,c);
   reason='本批评测尚未就绪，请稍后重试。';
-  const run=await readRun(current,current.local===null?await read('results.json'):null);
+  const run=current.local??{rows:[]};
   const next=selectRows(current.roster,run);
   if(seq!==version)return;
   rows=next;session=code;
-  $('#status').textContent='最近评测 '+new Date(run.updated).toLocaleString('zh-CN')+' · 仅限班内查看';
+  $('#status').textContent=run.updated?'最近评测 '+new Date(run.updated).toLocaleString('zh-CN')+' · 仅限班内查看':'助教尚未发布评测结果 · 仅限班内查看';
   render();$('#inside').hidden=false;$('#gate').hidden=true;
  }catch{if(seq===version)lock(reason)}
  finally{if(seq===version){busy=false;$('#unlock').disabled=false}}
