@@ -64,9 +64,15 @@ function test(dir,topic,ext) {
   if(res.error?.code==='ENOENT') throw res.error;
   if(res.status!==0) return {status:res.status===124?'超时':'未通过'};
   try {
-    const {encode,decode,cases:n}=JSON.parse(res.stdout);
-    if(n===32 && [encode,decode].every(x=>Number.isFinite(x)&&x>0&&x<1e10))
-      return {status:'通过',encode,decode};
+    const {encode,decode,cases:n,N,K,T,errors,perSnr,snrDb}=JSON.parse(res.stdout);
+    if(![encode,decode].every(x=>Number.isFinite(x)&&x>0&&x<1e10))return {status:'计时异常'};
+    if(num>=3 && n===32 && N===1024 && T===128)return {status:'通过',encode,decode};
+    if(num<=2 && n===3072 && N===128 && K===64 && perSnr===1024 &&
+       JSON.stringify(snrDb)==='[3,4,5]' && Array.isArray(errors) && errors.length===3 &&
+       errors.every(x=>Number.isInteger(x)&&x>=0&&x<=perSnr)){
+      const fer=errors.reduce((a,b)=>a+b,0)/n;
+      return {status:fer===1?'全部帧错误':'通过',encode,decode,snrDb,perSnr,errors,fer};
+    }
   } catch {}
   return {status:'输出异常'};
 }
