@@ -12,3 +12,7 @@
 *.csv
 *.xlsx
 *.pdf
+
+/submissions/*/*
+!/submissions/*/.gitkeep
+*.zip
