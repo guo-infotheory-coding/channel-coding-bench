@@ -1,8 +1,8 @@
-import {readdirSync, mkdtempSync, copyFileSync, writeFileSync, rmSync, statSync, chmodSync} from 'node:fs';
+import {readFileSync, readdirSync, mkdtempSync, copyFileSync, writeFileSync, rmSync, statSync, chmodSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {randomInt} from 'node:crypto';
+import {randomInt, randomBytes, webcrypto} from 'node:crypto';
 
 const topics = ['rm','ebch','rs_erasure','rs_error'];
 const seed = Number(process.env.BENCH_SEED || randomInt(1, 2 ** 32));
@@ -74,8 +74,30 @@ for (const topic of topics) {
       }
       const result=test(dir,topic,ext);
       rows.push({topic,id,lang:ext==='cpp'?'C++':'C',...result});
-      console.log(topic,id,result.status);
+      if(!process.env.GITHUB_ACTIONS) console.log(topic,id,result.status);
     } finally {rmSync(dir,{recursive:true,force:true});}
   }
 }
-writeFileSync('web/results.json',JSON.stringify({updated:new Date().toISOString(),seed,repo,rows},null,2)+'\n');
+async function sealRun(run,course) {
+  if(course.v!==1 || !course.data)throw Error('Missing encrypted course');
+  const algorithm={name:'RSA-OAEP',hash:'SHA-256'};
+  const pub=await webcrypto.subtle.importKey('spki',Buffer.from(course.pub,'base64'),algorithm,false,['encrypt']);
+  const raw=randomBytes(32),iv=randomBytes(12);
+  const key=await webcrypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+  const data=await webcrypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:Buffer.from('channel-coding/v1/run')},key,Buffer.from(JSON.stringify(run)));
+  const wrapped=await webcrypto.subtle.encrypt({name:'RSA-OAEP'},pub,raw);
+  const pack=bytes=>Buffer.from(bytes).toString('base64');
+  return {v:1,iv:pack(iv),data:pack(data),wrapped:pack(wrapped)};
+}
+
+const report={updated:new Date().toISOString(),seed,repo,rows};
+if(process.env.GITHUB_ACTIONS){
+  const course=JSON.parse(readFileSync('web/course.json','utf8'));
+  const packet=await sealRun(report,course);
+  writeFileSync('web/results.json',JSON.stringify(packet)+'\n');
+  console.log('Encrypted benchmark ready.');
+}else{
+  // Keep local plaintext outside the directory published to Pages.
+  writeFileSync('results.json',JSON.stringify(report,null,2)+'\n',{mode:0o600});
+  console.log('Local report: results.json (keep private)');
+}
