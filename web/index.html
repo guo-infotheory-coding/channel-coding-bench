@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>信道编码 · 班级速度排行榜</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#152741;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+<title>信道编码 · 班级排行榜</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#152741;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
 [hidden]{display:none!important}
 main,header>div{max-width:1020px;margin:auto;padding:0 24px}header{background:#112440;color:white;border-bottom:4px solid #7599ec}
 header>div{padding-block:24px 30px}header a{float:right;color:white}a{color:#214ba5}
@@ -19,7 +19,7 @@ main{padding-block:26px}input[type=password],textarea{width:100%;margin:8px 0 14
 textarea{white-space:pre;overflow:auto;font-size:15px;tab-size:12;line-height:1.8}input[type=file]{width:100%;padding:8px;margin:6px 0}
 #gate{max-width:490px;margin:4vh auto;padding:30px}#gate button{width:100%}
 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:12px 15px;border-bottom:1px solid #e9edf4}th{font-weight:500;background:#edf1f8;color:#4d5e79;font-size:13px}
-td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}td:nth-last-child(2){color:#214abe;font-weight:bold}
+td:nth-child(n+5),th:nth-child(n+5){text-align:right}td.active{color:#214abe;font-weight:bold}
 .scroll{overflow-x:auto;margin:16px 0}#empty{padding:44px 8px;text-align:center;color:#5b6c84}
 summary{cursor:pointer}details{margin:15px 0}.warn{color:#9b351e;overflow-wrap:anywhere}
 @media(max-width:580px){main,header>div{padding-inline:12px}nav{display:grid;grid-template-columns:1fr 1fr}td,th{padding:10px}section,#gate{padding:16px}header a{font-size:13px}small{font-size:11px}}
@@ -41,10 +41,12 @@ summary{cursor:pointer}details{margin:15px 0}.warn{color:#9b351e;overflow-wrap:a
 <div class="row" style="margin-bottom:16px"><span class="muted" id="status" role="status"></span><button id="lock">锁定榜单</button></div>
 <nav aria-label="选择题目"></nav>
 <section><div class="row"><div><h2 id="topic"></h2><div id="meta" class="muted"></div></div>
-<select id="mode" aria-label="排名依据"><option value="encode">编码速度</option><option value="decode">译码速度</option></select></div>
-<div class="scroll"><table><thead><tr><th>名次</th><th>姓名</th><th>学号</th><th>语言</th><th id="first"></th><th id="last"></th></tr></thead><tbody></tbody></table></div>
+<select id="mode" aria-label="排名依据"></select></div>
+<div class="scroll"><table><thead><tr id="columns"></tr></thead><tbody></tbody></table></div>
 <div id="empty">本题暂无通过评测的登记记录</div>
-<p class="muted">计时单位为纳秒/码字，耗时越短排名越高。相同耗时并列。榜单每分钟检查一次更新。</p>
+<div id="formula"><p>综合指数 = 50% × 帧错误率名次 + 25% × 编码耗时名次 + 25% × 译码耗时名次。</p>
+<p class="muted">每帧 64 位信息中有任意一位译错即为错帧。总 FER = 三档错帧总数 / 3072。右侧列出各档 FER。</p></div>
+<p class="muted">各项数值越小越好，耗时单位为纳秒/码字。相同数值并列，后续跳号。每分钟检查更新。</p>
 </section>
 <section><h2>作业只通过邮件提交</h2>
 <p>将调研报告、编码器和译码器源文件打包成“姓名 学号.zip”，发送至课程 PDF 第 1 页指定的邮箱。无需注册 GitHub。</p>
@@ -80,39 +82,75 @@ function selectRows(roster,run){
  for(const member of roster){
   const r=run.rows.find(row=>row.topic===member.topic && row.id===member.id);
   if(!r||r.status!=='通过'||!valid(r.encode)||!valid(r.decode))continue;
-  rows.push({...member,encode:r.encode,decode:r.decode,lang:r.lang});
+  const row={...member,encode:r.encode,decode:r.decode,lang:r.lang==='C++'?'C++':'C'};
+  if(r.topic==='rm'||r.topic==='ebch'){
+   if(JSON.stringify(r.snrDb)!=='[3,4,5]'||r.perSnr!==1024||!Array.isArray(r.errors)||
+      r.errors.length!==3||!r.errors.every(n=>Number.isInteger(n)&&n>=0&&n<=1024))
+     throw Error('请用新版 AWGN 测试器重新评测第 1、2 题，再导入完整批次。');
+   const fer=r.errors.reduce((a,b)=>a+b,0)/3072;
+   if(fer===1)continue;
+   Object.assign(row,{fer,snrDb:[3,4,5],perSnr:1024,errors:r.errors});
+  }
+  rows.push(row);
  }
  return rows;
 }
 function ranked(rows,topic,metric){
- let rank=0;
- return rows.filter(r=>r.topic===topic).sort((a,b)=>a[metric]-b[metric]||a.id.localeCompare(b.id))
- .map((r,i,all)=>({...r,rank:!i||r[metric]!==all[i-1][metric]?(rank=i+1):rank}));
+ const list=rows.filter(r=>r.topic===topic).map(r=>({...r}));
+ function assign(key,field){
+  list.sort((a,b)=>a[key]-b[key]||a.id.localeCompare(b.id));
+  list.forEach((r,i)=>{r[field]=i&&r[key]===list[i-1][key]?list[i-1][field]:i+1});
+ }
+ if(!topic.startsWith('rs')){
+  for(const k of ['encode','decode','fer'])assign(k,k+'Rank');
+  for(const r of list)r.score=(2*r.ferRank+r.encodeRank+r.decodeRank)/4;
+ }
+ assign(metric,'rank');
+ return list;
 }
-
 const $=s=>document.querySelector(s);
 let topic='rm',rows=[],session=null,lastUse=0,version=0,busy=false;
+const labels={score:'综合指数',fer:'帧错误率',encode:'编码 (ns)',decode:'译码 (ns)'};
+const percent=v=>(100*v).toFixed(3)+'%';
 function render(){
- const metric=$('#mode').value,other=metric==='encode'?'decode':'encode';
+ const rs=topic.startsWith('rs'),mode=$('#mode');
+ const keys=rs?['encode','decode']:Object.keys(labels);
+ const metric=keys.includes(mode.value)?mode.value:keys[0];
+ mode.replaceChildren();
+ for(const key of keys){
+  const opt=document.createElement('option');opt.value=key;
+  opt.textContent=({score:'综合排名',fer:'帧错误率',encode:'编码速度',decode:'译码速度'})[key];
+  mode.append(opt);
+ }
+ mode.value=metric;
  const list=ranked(rows,topic,metric);
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(topic===b.dataset.id)));
- $('#topic').textContent=topics[topic]+' · '+(topic.startsWith('rs')?'(1024, 896)':'(128, 64)');
- $('#meta').textContent='本题共 '+list.length+' 人入榜';
- $('#first').textContent=(metric==='encode'?'编码':'译码')+' ↓ (ns)';
- $('#last').textContent=(metric==='encode'?'译码':'编码')+' (ns)';
+ $('#topic').textContent=topics[topic]+' · '+(rs?'N = 1024，T = 128':'N = 128，K = 64');
+ $('#meta').textContent='本题共 '+list.length+' 人入榜'+(rs?'':' · AWGN · 3、4、5 dB 各 1024 帧');
+ $('#formula').hidden=rs;
+ const titles=['名次','姓名','学号','语言',...keys.map(k=>labels[k]+(k===metric?' ↑':''))];
+ if(!rs)titles.push('3 dB FER','4 dB FER','5 dB FER');
+ $('#columns').replaceChildren();
+ for(const title of titles){
+  const th=document.createElement('th');th.textContent=title;$('#columns').append(th);
+ }
  $('#empty').hidden=list.length!==0;
  $('tbody').replaceChildren();
  for(const r of list){
   const tr=document.createElement('tr');
-  for(const v of [r.rank,r.name,r.no,r.lang,r[metric].toFixed(2),r[other].toFixed(2)]){
-   const td=document.createElement('td');td.textContent=v;tr.append(td)
-  }$('tbody').append(tr);
+  const cells=[r.rank,r.name,r.no,r.lang,...keys.map(k=>k==='fer'?percent(r.fer):r[k].toFixed(2))];
+  if(!rs)cells.push(...r.errors.map(n=>percent(n/1024)));
+  cells.forEach((v,i)=>{
+   const td=document.createElement('td');td.textContent=v;
+   if(i===4+keys.indexOf(metric))td.className='active';
+   tr.append(td);
+  });
+  $('tbody').append(tr);
  }
-
 }
 for(const [id,name] of Object.entries(topics)){
  const b=document.createElement('button');b.textContent=name;b.dataset.id=id;
- b.onclick=()=>{topic=id;render()};$('nav').append(b)
+ b.onclick=()=>{if(topic!==id)$('#mode').value='';topic=id;render()};$('nav').append(b)
 }
 async function read(file){
  const res=await fetch('./'+file,{cache:'no-store',credentials:'omit'});
