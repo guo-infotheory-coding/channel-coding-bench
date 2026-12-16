@@ -1,0 +1,9 @@
+*.exe
+*.obj
+*.o
+*.out
+/selftest
+/test
+.DS_Store
+.vscode/
+.idea/
